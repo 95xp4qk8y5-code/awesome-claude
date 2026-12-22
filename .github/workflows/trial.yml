@@ -1,4 +1,4 @@
-name: scheduled-server-checks
+name: trial-server-checks
 
 # Starts the listed MCP servers once a week and asks each for its tools. The pages and the connector show the answer.
 #
@@ -8,10 +8,7 @@ name: scheduled-server-checks
 #   check  starts that, or calls the web address
 #   save   reads the results as data, checks their form and writes them to the site's D1
 # The next deploy puts them on the pages (scripts/fetch-server-checks.mjs).
-on:
-  schedule:
-    - cron: "41 2 * * 2"
-  workflow_dispatch:
+on: push
 
 permissions: {}
 
