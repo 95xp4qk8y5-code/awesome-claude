@@ -1,5 +1,15 @@
 # @heyclaude/mcp Changelog
 
+## [1.3.0](https://github.com/JSONbored/awesome-claude/compare/mcp-v1.2.0...mcp-v1.3.0) (2026-12-22)
+
+
+### Features
+
+* **mcp:** add a server to the Claude app or Cursor with one click ([#6434](https://github.com/JSONbored/awesome-claude/issues/6434)) ([b464fb9](https://github.com/JSONbored/awesome-claude/commit/b464fb93a3fef052f6d86d5561c20eb13444cba8))
+* **mcp:** show which tools a listed server really has ([#6425](https://github.com/JSONbored/awesome-claude/issues/6425)) ([4c8b15e](https://github.com/JSONbored/awesome-claude/commit/4c8b15e12b7e3e77b8dc76eec285f09cec17244e))
+* **registry:** keep keys out of the files that an install writes ([#6424](https://github.com/JSONbored/awesome-claude/issues/6424)) ([9a91343](https://github.com/JSONbored/awesome-claude/commit/9a913437cbe092d413e62e3866169365eabaeb20))
+* **search:** find a server by its package or its address ([#6423](https://github.com/JSONbored/awesome-claude/issues/6423)) ([2a8f183](https://github.com/JSONbored/awesome-claude/commit/2a8f18322dadc5525a8d958aa98da3e7e86ec385))
+
 ## [1.2.0](https://github.com/JSONbored/awesome-claude/compare/mcp-v1.1.0...mcp-v1.2.0) (2026-12-22)
 
 
