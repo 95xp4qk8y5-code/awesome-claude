@@ -1,0 +1,86 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<Handler>();
+builder.Services.AddValidation();
+builder.Services.AddAuthentication().AddCookie();
+builder.Services.AddAuthorization();
+builder.Services.AddOptions<Shop>().BindConfiguration("Shop").ValidateDataAnnotations().ValidateOnStart();
+builder.Services.AddDbContext<Db>(options => options.UseSqlite("Data Source=shop.db"));
+builder.Services.AddHostedService<Setup>();
+
+var app = builder.Build();
+app.UseExceptionHandler();
+app.UseAuthentication();
+app.UseAuthorization();
+
+var orders = app.MapGroup("/orders").RequireAuthorization();
+orders.MapGet("/{id:int}", Orders.Get);
+var open = app.MapGroup("/open").AllowAnonymous();
+open.MapPost("/orders", Orders.Create);
+open.MapGet("/fail", () => { throw new InvalidOperationException("secret text"); });
+app.Run();
+
+static class Orders
+{
+    public static async Task<Results<Ok<OrderView>, NotFound>> Get(int id, Db db, CancellationToken cancellationToken) =>
+        await db.Orders.AsNoTracking().Where(order => order.Id == id).Select(order => new OrderView(order.Id, order.Name)).FirstOrDefaultAsync(cancellationToken) is { } view
+            ? TypedResults.Ok(view)
+            : TypedResults.NotFound();
+
+    public static async Task<Created<OrderView>> Create(NewOrder input, Db db, CancellationToken cancellationToken)
+    {
+        var order = new Order { Name = input.Name, Amount = input.Amount };
+        db.Orders.Add(order);
+        await db.SaveChangesAsync(cancellationToken);
+        await db.Orders.Where(old => old.Amount < 0).ExecuteDeleteAsync(cancellationToken);
+        await db.Orders.Where(old => old.Amount == 0).ExecuteUpdateAsync(set => set.SetProperty(old => old.Amount, 1), cancellationToken);
+        var found = await db.Orders.FromSql($"SELECT * FROM Orders WHERE Name = {input.Name}").AsNoTracking().FirstAsync(cancellationToken);
+        return TypedResults.Created($"/orders/{found.Id}", new OrderView(found.Id, found.Name));
+    }
+}
+
+public record NewOrder([property: Required, MinLength(1)] string Name, [property: Range(1, 100)] int Amount);
+public record OrderView(int Id, string Name);
+
+public class Order
+{
+    public int Id { get; init; }
+    public required string Name { get; set; }
+    public int Amount { get; set; }
+}
+
+public class Shop
+{
+    [Range(1, 10)]
+    public int Limit { get; init; } = 5;
+}
+
+public class Db(DbContextOptions<Db> options) : DbContext(options)
+{
+    public DbSet<Order> Orders => Set<Order>();
+}
+
+public class Setup(IServiceScopeFactory scopes) : IHostedService
+{
+    public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<Db>().Database.EnsureCreatedAsync(cancellationToken);
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+}
+
+public class Handler(IProblemDetailsService problems) : IExceptionHandler
+{
+    public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken cancellationToken)
+    {
+        context.Response.StatusCode = 500;
+        return await problems.TryWriteAsync(new() { HttpContext = context, ProblemDetails = { Title = "Something went wrong" } });
+    }
+}

@@ -1,0 +1,22 @@
+public record class Card(string Number);
+public record class Cash(int Amount);
+public union Payment(Card, Cash);
+
+public closed record class Gate;
+public record class Shut : Gate;
+public record class Open(int Percent) : Gate;
+
+public static class Covers
+{
+    public static string Name(Payment payment) => payment switch
+    {
+        Card card => card.Number,
+        Cash cash => cash.Amount.ToString(),
+    };
+
+    public static string Name(Gate gate) => gate switch
+    {
+        Shut => "shut",
+        Open(var percent) => $"{percent}%",
+    };
+}

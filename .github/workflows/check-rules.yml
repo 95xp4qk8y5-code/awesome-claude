@@ -1,0 +1,26 @@
+name: check-rules
+on:
+  push:
+    branches: [check/rules]
+permissions: {}
+jobs:
+  net:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { sdk: ["10.0"] } }
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with: { persist-credentials: false }
+      - run: |
+          curl -fsSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel ${{ matrix.sdk }} --install-dir "$RUNNER_TEMP/dotnet"
+          export PATH="$RUNNER_TEMP/dotnet:$PATH" DOTNET_ROOT="$RUNNER_TEMP/dotnet"; dotnet --version
+          mkdir app && cd app && dotnet new web -n Web >/dev/null && cd Web
+          dotnet add package Microsoft.EntityFrameworkCore.Sqlite --version "${{ matrix.sdk }}.*" | tail -3
+          cp ../../net/Program.cs.txt Program.cs; cp ../../net/New10.cs.txt New10.cs
+          if [ "${{ matrix.sdk }}" = "11.0" ]; then cp ../../net/New11.cs.txt New11.cs; fi
+          dotnet build -warnaserror && dotnet format --verify-no-changes || true
+          (dotnet run --no-build --urls http://127.0.0.1:5123 & echo $! > pid); sleep 6
+          curl -s -o /dev/null -w "closed by default: %{http_code}\n" http://127.0.0.1:5123/orders/1
+          curl -s -w "\nvalidation: %{http_code}\n" -H 'content-type: application/json' -d '{"name":"","amount":0}' http://127.0.0.1:5123/open/orders
+          curl -s -w "\nok: %{http_code}\n" -H 'content-type: application/json' -d '{"name":"a","amount":2}' http://127.0.0.1:5123/open/orders
+          curl -s -w "\nerror: %{http_code}\n" http://127.0.0.1:5123/open/fail
+          kill $(cat pid) || true

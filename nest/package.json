@@ -1,0 +1,17 @@
+{
+  "name": "check",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@nestjs/common": "^12",
+    "@nestjs/core": "^12",
+    "@nestjs/platform-express": "^12",
+    "@nestjs/testing": "^12",
+    "class-transformer": "^0.5",
+    "class-validator": "^0.15",
+    "reflect-metadata": "^0.2",
+    "rxjs": "^7",
+    "zod": "^4"
+  },
+  "devDependencies": { "@types/express": "^5", "@types/node": "^24", "typescript": "^6" }
+}

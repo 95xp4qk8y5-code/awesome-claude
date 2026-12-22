@@ -1,0 +1,25 @@
+public class Account
+{
+    private readonly System.Threading.Lock gate = new();
+    public string Name { get; set => field = value.Trim(); } = "";
+    public Account? Parent { get; set; }
+
+    public void Rename(string name)
+    {
+        lock (gate)
+        {
+            Name = name;
+            Parent?.Name = name;
+        }
+    }
+
+    public static int[] Three => [1, 2, 3];
+}
+
+public static class AccountExtensions
+{
+    extension(Account account)
+    {
+        public bool IsRoot => account.Parent is null;
+    }
+}
